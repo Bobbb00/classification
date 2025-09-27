@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Klasifikasi Citra Penyakit Buah Mangga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-green-100 to-lime-200 min-h-screen flex items-center justify-center">
+    <div class="bg-white shadow-xl rounded-xl p-8 w-full max-w-md mx-auto">
+        <h1 class="text-2xl md:text-3xl font-bold text-green-700 mb-2 text-center">Sistem Klasifikasi Citra Penyakit Buah Mangga</h1>
+        <p class="text-center text-gray-600 mb-6">Menggunakan Transfer Learning <span class="font-semibold">VGG16</span></p>
+        <div class="flex justify-center mb-4">
+            <button id="btn-upload" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-l-lg transition">Upload Gambar</button>
+            <button id="btn-camera" class="bg-green-500 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-r-lg transition">Kamera</button>
+        </div>
+        <form id="upload-form" action="/predict" method="post" enctype="multipart/form-data" class="space-y-4">
+            <label for="file" class="block text-sm font-medium text-gray-700">Upload gambar buah mangga:</label>
+            <input type="file" name="file" id="file" accept="image/*" class="block w-full text-sm text-gray-700 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:ring-2 focus:ring-green-400">
+            <div id="upload-preview-container" class="flex justify-center mt-2 hidden">
+                <img id="upload-preview-img" class="max-h-48 rounded-lg border border-gray-200 shadow" alt="Preview Gambar" />
+            </div>
+            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition">Prediksi</button>
+        </form>
+        <form id="camera-form" action="/predict" method="post" enctype="multipart/form-data" class="space-y-4 hidden">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Ambil gambar buah mangga dengan kamera:</label>
+            <div class="flex flex-col items-center space-y-2">
+                <video id="video" autoplay playsinline class="rounded-lg border border-gray-200 shadow max-h-48"></video>
+                <canvas id="canvas" class="hidden"></canvas>
+                <button type="button" id="capture-btn" class="bg-green-500 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition">Ambil Gambar</button>
+            </div>
+            <input type="hidden" name="image_data" id="image_data">
+            <div id="camera-preview-container" class="flex justify-center mt-2 hidden">
+                <img id="camera-preview-img" class="max-h-48 rounded-lg border border-gray-200 shadow" alt="Preview Gambar" />
+            </div>
+            <button type="submit" id="submit-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition hidden">Prediksi</button>
+        </form>
+        <p class="text-xs text-gray-400 mt-4 text-center">Pilih salah satu: upload gambar dari galeri atau ambil langsung dari kamera.</p>
+    </div>
+    <script>
+    // Toggle form
+    const btnUpload = document.getElementById('btn-upload');
+    const btnCamera = document.getElementById('btn-camera');
+    const uploadForm = document.getElementById('upload-form');
+    const cameraForm = document.getElementById('camera-form');
+    btnUpload.onclick = function() {
+        uploadForm.classList.remove('hidden');
+        cameraForm.classList.add('hidden');
+        btnUpload.classList.add('bg-green-600');
+        btnUpload.classList.remove('bg-green-500');
+        btnCamera.classList.remove('bg-green-600');
+        btnCamera.classList.add('bg-green-500');
+    };
+    btnCamera.onclick = function() {
+        cameraForm.classList.remove('hidden');
+        uploadForm.classList.add('hidden');
+        btnCamera.classList.add('bg-green-600');
+        btnCamera.classList.remove('bg-green-500');
+        btnUpload.classList.remove('bg-green-600');
+        btnUpload.classList.add('bg-green-500');
+    };
+    // Default: upload
+    btnUpload.click();
+
+    // Upload preview
+    const uploadInput = document.getElementById('file');
+    const uploadPreviewContainer = document.getElementById('upload-preview-container');
+    const uploadPreviewImg = document.getElementById('upload-preview-img');
+    uploadInput.onchange = function(event) {
+        if (uploadInput.files && uploadInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadPreviewImg.src = e.target.result;
+                uploadPreviewContainer.classList.remove('hidden');
+            }
+            reader.readAsDataURL(uploadInput.files[0]);
+        } else {
+            uploadPreviewContainer.classList.add('hidden');
+            uploadPreviewImg.src = '';
+        }
+    };
+
+    // Kamera
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture-btn');
+    const cameraPreviewContainer = document.getElementById('camera-preview-container');
+    const cameraPreviewImg = document.getElementById('camera-preview-img');
+    const imageDataInput = document.getElementById('image_data');
+    const submitBtn = document.getElementById('submit-btn');
+    if (navigator.mediaDevices) {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+            .then(stream => {
+                video.srcObject = stream;
+            })
+            .catch(err => {
+                // alert('Tidak dapat mengakses kamera: ' + err);
+            });
+    }
+    captureBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/png');
+        cameraPreviewImg.src = dataUrl;
+        cameraPreviewContainer.classList.remove('hidden');
+        imageDataInput.value = dataUrl;
+        submitBtn.classList.remove('hidden');
+    });
+    </script>
+</body>
+</html>
